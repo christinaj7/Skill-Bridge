@@ -1,0 +1,140 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id            String          @id @default(cuid())
+  email         String          @unique
+  name          String?
+  role          UserRole        @default(STUDENT)
+  image         String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  studentProfile StudentProfile?
+  companyProfile CompanyProfile?
+}
+
+enum UserRole {
+  STUDENT
+  COMPANY
+}
+
+model StudentProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  bio         String?
+  resumeUrl   String?
+  portfolioUrl String?
+  xp          Int      @default(0)
+  level       Int      @default(1)
+  skills      StudentSkill[]
+  applications Application[]
+  badges      StudentBadge[]
+}
+
+model CompanyProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  companyName String
+  website     String?
+  bio         String?
+  tasks       Task[]
+}
+
+model Task {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  budget      Float?
+  status      TaskStatus @default(OPEN)
+  difficulty  Int      @default(1) // 1-5
+  companyId   String
+  company     CompanyProfile @relation(fields: [companyId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  requirements TaskRequirement[]
+  applications Application[]
+}
+
+enum TaskStatus {
+  OPEN
+  MATCHING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model Skill {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  type        String?  // e.g., "Frontend", "Backend", "Design"
+  students    StudentSkill[]
+  tasks       TaskRequirement[]
+}
+
+model StudentSkill {
+  studentId String
+  skillId   String
+  level     Int      @default(1) // 1-5
+  student   StudentProfile @relation(fields: [studentId], references: [id])
+  skill     Skill          @relation(fields: [skillId], references: [id])
+
+  @@id([studentId, skillId])
+}
+
+model TaskRequirement {
+  taskId  String
+  skillId String
+  level   Int      @default(1) // 1-5
+  task    Task     @relation(fields: [taskId], references: [id])
+  skill   Skill    @relation(fields: [skillId], references: [id])
+
+  @@id([taskId, skillId])
+}
+
+model Application {
+  id        String   @id @default(cuid())
+  taskId    String
+  studentId String
+  status    AppStatus @default(PENDING)
+  message   String?
+  createdAt DateTime @default(now())
+  task      Task     @relation(fields: [taskId], references: [id])
+  student   StudentProfile @relation(fields: [studentId], references: [id])
+}
+
+enum AppStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String
+  icon        String?
+  students    StudentBadge[]
+}
+
+model StudentBadge {
+  studentId String
+  badgeId   String
+  earnedAt  DateTime @default(now())
+  student   StudentProfile @relation(fields: [studentId], references: [id])
+  badge     Badge          @relation(fields: [badgeId], references: [id])
+
+  @@id([studentId, badgeId])
+}
